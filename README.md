@@ -43,3 +43,8 @@ npm run cf:dry-run
 核实账号套餐及服务条款后，可以从已公开源码的仓库运行 `npx wrangler deploy --config src/cloud/wrangler.public.jsonc`。线上模型只帮助理解规则未能识别的去程时刻表达；它不提供路线，也不直接保存行程。相应的输入会发给 Workers AI 进行解析；服务不可用时会回到规则或请用户换一种说法。路由由 Transitous 查询，应用无需开发机在线。
 
 项目源码和原创文档使用 [MIT](LICENSE)。样本和外部服务的署名、适用条款见 [DATA-SOURCES.md](DATA-SOURCES.md)。
+
+
+### Cloudflare 自动部署
+
+现有 Worker 的生产分支设为 `deploy-acmi-discovery`。Cloudflare Builds 在仓库根目录运行 `npm test && npm run build`，测试通过后运行 `npx wrangler deploy --config src/cloud/wrangler.public.jsonc`。
