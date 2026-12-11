@@ -12,6 +12,20 @@
   "mapCorrectionUrl": "https://www.openstreetmap.org/fixthemap",
   "legs": [
     {
+      "originId": "state-library-victoria-public-pin",
+      "destinationId": "acmi-fed-square-public-pin",
+      "checkedAt": "2026-12-11T05:54:00Z",
+      "requested": [[144.964787, -37.809801], [144.96912, -37.81746]],
+      "requestUrl": "https://routing.openstreetmap.de/routed-foot/route/v1/driving/144.964787,-37.809801;144.96912,-37.81746?overview=simplified&geometries=geojson&steps=false",
+      "waypoints": [
+        { "location": [144.964515, -37.809852], "snapDistanceMeters": 24.60703313 },
+        { "location": [144.969229, -37.81743], "snapDistanceMeters": 10.15771986 }
+      ],
+      "distanceMeters": 1097.8,
+      "durationSeconds": 877.9,
+      "geometry": [[144.964515, -37.809852], [144.964607, -37.810069], [144.964391, -37.810488], [144.964424, -37.810588], [144.967637, -37.817558], [144.969138, -37.817115], [144.969229, -37.81743]]
+    },
+    {
       "originId": "st-pauls-cathedral-public-pin",
       "destinationId": "acmi-fed-square-public-pin",
       "checkedAt": "2026-12-10T08:10:43.408Z",
