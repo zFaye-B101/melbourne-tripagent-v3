@@ -1,4 +1,6 @@
 import { connectActivityAdjustment } from './activity-adjustment.ts';
+import { connectActivityAddition } from './activity-addition.ts';
+import { fetchDiscoveredActivities } from './activity-discovery.ts';
 import { createActivityConversation } from './activity-conversation.ts';
 import type { SavedTrip, openBrowserState } from './browser-state.ts';
 import type { RouteProvider } from './contracts.ts';
@@ -54,5 +56,6 @@ export function openPlannerSession(browser: ReturnType<typeof openBrowserState>,
     try { return { ...memory.read(), context: saved.context }; } catch { return undefined; }
   }, (context) => browser.updateContext(saved.plan.id, context), saved.plan.mealBudget);
   const conversation = createTripConversation(outbound, activity, 'meal', plan.revision, meal, preferences);
-  return { ...conversation, readPlan: plan.read };
+  return { ...conversation, readPlan: plan.read, discardItineraryPreview: plan.discardPreview,
+    activityAddition: connectActivityAddition(plan, fetchDiscoveredActivities, cityRoutes ?? browserCityRoutes(schedule)) };
 }

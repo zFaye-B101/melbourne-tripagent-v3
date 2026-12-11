@@ -136,7 +136,7 @@ async function fitDay(brief: PlanBrief, date: string, catalogue: PlanningCatalog
     }
     if (!departure) return null;
     return {
-      day: { date, items, departure, connections },
+      day: { date, items, endsBy: endsBy!, departure, connections },
       activities: order.flatMap(({ activity }) => activity ? [activity.id] : []),
       mealId: order.find(({ meal }) => meal)?.meal?.id ?? '',
       venues: items.filter(({ kind }) => kind === 'activity').map(({ venueId }) => venueId), matched, travelMinutes, idleMinutes,
@@ -225,8 +225,8 @@ export function createInitialPlanner(catalogue: PlanningCatalogue, routes: Route
 /** Compare the offer the user actually saw, so refreshed source timestamps alone don't invalidate a preview. */
 export function initialOfferKey(plan: TripPlan): string {
   const firstDeparture = (plan.outbound as Candidate);
-  return JSON.stringify([routeOfferKey(firstDeparture), plan.itinerary?.map(({ date, items, departure, connections }) => [
-    date, departure ? routeOfferKey(departure) : null,
+  return JSON.stringify([routeOfferKey(firstDeparture), plan.itinerary?.map(({ date, endsBy, items, departure, connections }) => [
+    date, endsBy, departure ? routeOfferKey(departure) : null,
     items.map((item) => [item.activityId, item.meal?.listingId, item.label, item.venueId, item.startsAt, item.endsAt,
       item.fare, item.sourceUrl, item.ticketNote, item.meal?.menuMinorUnits, item.meal?.surchargeBps, item.meal?.termsUrl]),
     connections?.map((link) => link.kind === 'route' ? routeOfferKey(link.candidate) : link.kind),

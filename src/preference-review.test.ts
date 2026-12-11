@@ -161,8 +161,9 @@ test('a browser storage failure preserves both the saved memory and the preview 
   assert.equal(browser.memory.read().records.length, 1);
 });
 
-test('confirmed itinerary changes also restore while memory stays independent and a failed save is retryable', async () => {
+test('a confirmed meal change can be undone after reload while memory and other trips stay independent', async () => {
   const { planner, browser, storage, active } = startup();
+  assert.deepEqual(browser.undoLastChange(active.plan.id, 1), { status: 'nothing_to_undo' });
   await finishPreference(planner);
   assert.deepEqual(await mealChoices(planner), [pizzaId]);
   assert.equal((await planner.handleUserText('就用这道')).kind, 'preview');
@@ -176,5 +177,24 @@ test('confirmed itinerary changes also restore while memory stays independent an
   assert.equal(restored.active.plan.id, active.plan.id);
   assert.equal(restored.planner.readPlan().revision, 2);
   assert.equal(restored.planner.readPlan().itinerary?.[1].items.find(({ kind }) => kind === 'meal')?.meal?.listingId, pizzaId);
-  assert.equal(restored.browser.memory.read().revision, 1);
+
+  await finishPreference(restored.planner, '以后独自周末出游，每份主菜最多 35 澳元');
+  const preferences = restored.browser.memory.read();
+  const otherTrip = browser.newTrip(mealWeekendSample(), guests);
+  assert.deepEqual(restored.browser.undoLastChange(active.plan.id, 1), { status: 'stale_revision' });
+
+  storage.failKey = 'trips';
+  assert.deepEqual(restored.browser.undoLastChange(active.plan.id, 2), { status: 'storage_error' });
+  assert.deepEqual(restored.browser.readTrips().trips.find(({ plan }) => plan.id === active.plan.id), restored.active);
+  storage.failKey = undefined;
+
+  const undo = restored.browser.undoLastChange(active.plan.id, 2);
+  assert.equal(undo.status, 'restored');
+  assert.deepEqual(undo.trip.plan, { ...active.plan, revision: 3 });
+  const reopened = openBrowserState(storage);
+  const directory = reopened.readTrips();
+  assert.deepEqual(directory.trips.find(({ plan }) => plan.id === active.plan.id), undo.trip);
+  assert.deepEqual(directory.trips.find(({ plan }) => plan.id === otherTrip.plan.id), otherTrip);
+  assert.deepEqual(reopened.memory.read(), preferences);
+  assert.deepEqual(reopened.undoLastChange(active.plan.id, 3), { status: 'nothing_to_undo' });
 });

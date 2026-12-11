@@ -9,7 +9,7 @@ export type TransferIssue = 'connection_unverified' | 'missing_connection_anchor
 
 type LegResult = { status: 'verified'; connection: ItineraryConnection } | { status: 'unverified' | 'overruns' };
 
-async function connectLeg(
+export async function connectLeg(
   fromItem: ItineraryItem, toItem: ItineraryItem, date: string, constraints: TripConstraints, provider: RouteProvider,
 ): Promise<LegResult> {
   const from = { id: fromItem.id, venueId: fromItem.venueId, label: fromItem.label };
@@ -52,8 +52,12 @@ export async function itemMovement(input: {
 
 export function movementKey(movement: ItemMovement) {
   if (movement.kind === 'unchanged') return 'unchanged';
-  return JSON.stringify(movement.connections.map((link) => [
+  return JSON.stringify(movement.connections.map(connectionKey));
+}
+
+export function connectionKey(link: ItineraryConnection) {
+  return [
     link.from.id, link.from.venueId, link.to.id, link.to.venueId, link.readyAt, link.arriveBy,
     link.kind === 'route' ? routeOfferKey(link.candidate) : link.kind,
-  ]));
+  ];
 }

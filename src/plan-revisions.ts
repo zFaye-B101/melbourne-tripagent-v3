@@ -1,6 +1,6 @@
 import type { TripPlan } from './contracts.ts';
 
-type Feature = 'outbound' | 'activity' | 'meal';
+type Feature = 'outbound' | 'activity' | 'activity_addition' | 'meal';
 type SelectionTicket = { baseRevision: number; token: number };
 type ProposalRef = { id: string; baseRevision: number; feature: Feature };
 type RejectedReview = {
@@ -43,6 +43,10 @@ export function createPlanRevisions(initial: TripPlan, persist?: PlanWriter) {
       return { ...pending };
     },
     status,
+    discardPreview() {
+      pending = null;
+      latestSelection++;
+    },
     cancel(feature: Feature, id: string): boolean {
       if (pending?.id !== id || pending.feature !== feature) return false;
       pending = null;

@@ -44,7 +44,10 @@ export type ItineraryItem = {
   sourceUrl?: string;
 };
 
-export type ItineraryDay = { date: string; items: readonly ItineraryItem[]; departure?: Candidate; connections?: readonly ItineraryConnection[] };
+export type ItineraryDay = {
+  date: string; items: readonly ItineraryItem[]; endsBy?: string;
+  departure?: Candidate; connections?: readonly ItineraryConnection[];
+};
 
 export type RouteLeg = {
   mode: TravelMode;

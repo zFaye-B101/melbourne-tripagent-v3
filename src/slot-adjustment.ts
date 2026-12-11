@@ -54,6 +54,10 @@ type SlotPolicy<L extends SlotListing, S extends SlotScope> = {
 
 const MAX_AGE = 7 * 24 * 60 * 60 * 1000;
 
+export function evidenceIsCurrent(observed: number, now: number) {
+  return Number.isFinite(observed) && Number.isFinite(now) && observed <= now && now - observed <= MAX_AGE;
+}
+
 export function localTime(instant: string, timeZone: string): { date: string; minute: number } | null {
   if (!/(?:Z|[+-]\d{2}:\d{2})$/.test(instant) || !Number.isFinite(Date.parse(instant))) return null;
   const parts = new Intl.DateTimeFormat('en-CA', {
@@ -103,7 +107,7 @@ export function listingEvidenceIssue(listing: SlotListing, date: string, now: nu
     || !sourceLink(listing.sourceUrl) || !verifiedFare(listing.fare) || !Number.isFinite(observed) || !validDate(listing.day)
     || !Number.isInteger(listing.opensAtMinute) || !Number.isInteger(listing.closesAtMinute)
     || listing.opensAtMinute < 0 || listing.closesAtMinute > 1440 || listing.opensAtMinute >= listing.closesAtMinute) return 'missing_fields';
-  if (!Number.isFinite(now) || observed > now || now - observed > MAX_AGE) return 'stale_evidence';
+  if (!evidenceIsCurrent(observed, now)) return 'stale_evidence';
   if (date !== listing.day) return 'wrong_date';
   return null;
 }
