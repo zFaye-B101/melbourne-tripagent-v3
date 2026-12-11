@@ -9,7 +9,10 @@
       section, form { border-top: 1px solid #bbb; padding-block: 0.75rem; }
       input, button, select { font: inherit; margin: 0.3rem 0; }
       input { width: min(100%, 40rem); box-sizing: border-box; }
+      input[type="date"] { width: auto; }
       .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+      #activity-discovery form, #activity-discovery fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+      #activity-results li { margin-block: 0.5rem; }
       pre { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
       h1, h2 { margin: 0.3rem 0; }
     </style>
@@ -38,6 +41,26 @@
       </div>
       <p id="itinerary"></p>
       <p id="saved-departure"></p>
+      <button id="undo-trip-change" type="button" hidden disabled>撤销上次修改</button>
+    </section>
+    <section id="activity-discovery" aria-labelledby="discovery-title">
+      <h2 id="discovery-title">发现活动</h2>
+      <form id="activity-search">
+        <fieldset id="activity-controls" disabled>
+          <div class="actions">
+            <label for="activity-date">出游日期（墨尔本）</label>
+            <input id="activity-date" type="date" required>
+            <button type="submit">查 ACMI 活动</button>
+          </div>
+          <p id="activity-status" aria-live="polite"></p>
+          <ul id="activity-results"></ul>
+          <pre id="activity-preview" aria-live="polite"></pre>
+          <div id="activity-review" hidden>
+            <button id="confirm-activity" type="button">确认加入行程</button>
+            <button id="cancel-activity" type="button">取消加入</button>
+          </div>
+        </fieldset>
+      </form>
     </section>
     <section aria-labelledby="chat-title">
       <h2 id="chat-title">对话</h2>

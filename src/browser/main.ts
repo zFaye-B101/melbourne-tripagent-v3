@@ -10,6 +10,7 @@ import { marketOrigin, routePlaceNames } from '../melbourne-places.ts';
 import { isNewTripRequest } from '../plan-brief.ts';
 import { isLongTermMealBudget } from '../preference-conversation.ts';
 import { transitClock } from '../transit-text.ts';
+import { mountActivityDiscovery } from './activity-discovery-view.ts';
 import { loadBrowserRouting } from './route-source.ts';
 
 const contexts = {
@@ -23,6 +24,7 @@ const savedTrips = document.querySelector<HTMLSelectElement>('#saved-trips')!;
 const newContext = document.querySelector<HTMLSelectElement>('#trip-context')!;
 const newTrip = document.querySelector<HTMLButtonElement>('#new-trip')!;
 const planFromRequest = document.querySelector<HTMLButtonElement>('#plan-from-request')!;
+const undoTripChange = document.querySelector<HTMLButtonElement>('#undo-trip-change')!;
 const toggle = document.querySelector<HTMLButtonElement>('#memory-toggle')!;
 const form = document.querySelector<HTMLFormElement>('#message-form')!;
 const input = document.querySelector<HTMLInputElement>('#message')!;
@@ -33,6 +35,7 @@ const savedDeparture = document.querySelector<HTMLParagraphElement>('#saved-depa
 const routeStatus = document.querySelector<HTMLParagraphElement>('#routing-status')!;
 const actions = document.querySelector<HTMLDivElement>('#review-actions')!;
 const presets = [...document.querySelectorAll<HTMLButtonElement>('button[data-message]')];
+const undoRequest = /^撤销(?:上次|上一次|最近一次)(?:已保存的?)?(?:行程)?修改[。！!]?$/;
 
 async function runBrowserDemo() {
   const routing = await loadBrowserRouting();
@@ -61,6 +64,19 @@ async function runBrowserDemo() {
   let intake: ReturnType<typeof createInitialConversation> | null = null;
   let working = false;
   let memoryEnabled = true;
+  const discovery = mountActivityDiscovery({
+    planner: () => planner,
+    perform,
+    closeChatReview: () => actions.replaceChildren(),
+    refreshTrip: refresh,
+    reloadTrip() {
+      const latest = browser.readTrips().trips.find(({ plan }) => plan.id === chosen.plan.id);
+      if (latest) switchTo(latest);
+    },
+    saveNewTrip(plan) {
+      switchTo(browser.newTrip(plan, contexts[newContext.value as keyof typeof contexts]));
+    },
+  });
 
   function demoPlan() {
     const sample = mealWeekendSample();
@@ -85,9 +101,15 @@ async function runBrowserDemo() {
     const plan = planner.readPlan();
     savedTrips.replaceChildren(...directory.trips.map((trip, index) => new Option(`${index + 1}. ${name(trip.context)} · v${trip.plan.revision}`, trip.plan.id)));
     savedTrips.value = plan.id;
-    const schedule = plan.itinerary?.map((day) => `${day.date}：${day.items.filter(({ kind }) => kind !== 'other').map(({ label }) => label).join(' → ')}`).join('；');
-    const context = directory.trips.find((trip) => trip.plan.id === plan.id)?.context ?? chosen.context;
+    const schedule = plan.itinerary?.map((day) => {
+      const items = day.items.filter(({ kind }) => kind !== 'other').map(({ label, startsAt }) =>
+        `${transitClock(startsAt, plan.constraints.timeZone)} ${label}`);
+      return `${day.date} · ${items.join(' → ')}`;
+    }).join('；');
+    const saved = directory.trips.find((trip) => trip.plan.id === plan.id);
+    const context = saved?.context ?? chosen.context;
     itinerary.textContent = `${name(context)}｜${guest ? '本次访客行程' : '已保存行程'} v${plan.revision}｜${schedule ?? ''}`;
+    undoTripChange.hidden = !!intake || !saved?.previousPlan || saved.plan.revision !== plan.revision;
     const { timeZone, destinationId } = plan.constraints;
     const { readyAt, route, evidence } = plan.outbound;
     const source = evidence.kind === 'schedule' ? '计划时刻' : evidence.kind === 'realtime' ? '含实时信息' :
@@ -98,12 +120,30 @@ async function runBrowserDemo() {
   }
 
   function switchTo(trip: SavedTrip) {
+    discovery.discardPreview();
     chosen = trip;
     planner = openPlannerSession(browser, trip, schedule, routing.model);
     intake = null;
+    discovery.setPlanning(false);
+    discovery.setTrip(trip.plan);
     actions.replaceChildren();
     answer.textContent = '可以查路线或替换午餐。长期偏好会先预览，再等你确认。';
     refresh();
+  }
+
+  function undoSavedChange() {
+    const plan = planner.readPlan();
+    const result = browser.undoLastChange(plan.id, plan.revision);
+    if (result.status === 'restored') {
+      switchTo(result.trip);
+      answer.textContent = `已撤销上次修改。恢复的行程已保存为 v${result.trip.plan.revision}。`;
+    } else if (result.status === 'stale_revision') {
+      const latest = browser.readTrips().trips.find(({ plan: saved }) => saved.id === plan.id);
+      if (latest) switchTo(latest);
+      answer.textContent = '这份行程已在其他页面更新。请先查看最新内容，再决定是否撤销。';
+    } else {
+      answer.textContent = result.status === 'nothing_to_undo' ? '当前行程没有可撤销的修改。' : '撤销未能保存，请重试。';
+    }
   }
 
   function buttons(items: readonly { label: string; command: string }[]) {
@@ -118,6 +158,8 @@ async function runBrowserDemo() {
 
   function startIntake() {
     // Start a fresh dialogue so the previous trip's unconfirmed edits cannot be accidentally applied later.
+    discovery.discardPreview();
+    discovery.setPlanning(true);
     const latest = browser.readTrips().trips.find(({ plan }) => plan.id === chosen.plan.id);
     if (latest) chosen = latest;
     planner = openPlannerSession(browser, chosen, schedule, routing.model);
@@ -126,6 +168,7 @@ async function runBrowserDemo() {
     intake = createInitialConversation(profile, build, browser.newTrip, () => {
       try { return browser.memory.read(); } catch { return undefined; }
     });
+    undoTripChange.hidden = true;
     answer.textContent = '想怎么安排这趟墨尔本旅行？可以用自己的话说，例如「周末玩两天，带长辈」。';
     buttons([{ label: '返回已保存行程', command: '退出新规划' }]);
   }
@@ -133,7 +176,7 @@ async function runBrowserDemo() {
   async function perform(work: () => void | Promise<void>) {
     if (working) return;
     working = true;
-    const controls = [savedTrips, sendButton, input, newTrip, planFromRequest, toggle, ...presets];
+    const controls = [savedTrips, sendButton, input, newTrip, planFromRequest, undoTripChange, toggle, discovery.controls, ...presets];
     for (const control of controls) control.disabled = true;
     try { await onBrowserStorage(work); }
     catch { answer.textContent = '本次操作无法完成。浏览器资料可能不可读，请刷新后重试。'; }
@@ -147,11 +190,19 @@ async function runBrowserDemo() {
     const text = raw.trim();
     if (!text) return;
     await perform(async () => {
+      discovery.discardPreview();
+      if (!intake && undoRequest.test(text)) {
+        undoSavedChange();
+        return;
+      }
       if (!intake && isNewTripRequest(text)) startIntake();
       const preferenceCommand = isLongTermMealBudget(text) || /^(?:查看|开启|关闭|确认|取消|删除第|修改第).{0,12}记忆/.test(text);
       const reply = intake && !preferenceCommand ? await intake.handleUserText(text) : await planner.handleUserText(text);
       if (reply.kind === 'initial_saved' && reply.saved) switchTo(reply.saved);
-      if (reply.kind === 'intake_cancelled') intake = null;
+      if (reply.kind === 'intake_cancelled') {
+        intake = null;
+        discovery.setPlanning(false);
+      }
       answer.textContent = reply.message;
       if ('memoryProposal' in reply && reply.memoryProposal) {
         const verb = reply.memoryProposal.action === 'save_budget' ? '保存' : '删除';
@@ -166,6 +217,7 @@ async function runBrowserDemo() {
         buttons([{ label: '返回已保存行程', command: '退出新规划' }]);
       } else if (reply.kind !== 'recheck_required' || !reply.message.includes('预览仍在')) actions.replaceChildren();
       refresh();
+      discovery.refresh();
     });
   }
 
@@ -180,6 +232,7 @@ async function runBrowserDemo() {
   });
   for (const button of presets) button.addEventListener('click', () => { void submit(button.dataset.message ?? ''); });
   toggle.addEventListener('click', () => { void submit(memoryEnabled ? '关闭长期记忆' : '开启长期记忆'); });
+  undoTripChange.addEventListener('click', () => { void submit('撤销上次修改'); });
   planFromRequest.addEventListener('click', () => { void perform(startIntake); });
   newTrip.addEventListener('click', () => { void perform(() => switchTo(browser.newTrip(demoPlan(), contexts[newContext.value as keyof typeof contexts]))); });
   savedTrips.addEventListener('change', () => {
@@ -188,7 +241,7 @@ async function runBrowserDemo() {
       if (trip) switchTo(trip);
     });
   });
-  for (const control of [savedTrips, newTrip, planFromRequest, toggle, input, sendButton, ...presets]) control.disabled = false;
+  for (const control of [savedTrips, newTrip, planFromRequest, undoTripChange, toggle, input, sendButton, discovery.controls, ...presets]) control.disabled = false;
 }
 
 void runBrowserDemo().catch(() => {
