@@ -1,0 +1,19 @@
+{
+  "name": "melbourne-tripagent-v3",
+  "main": "./worker.ts",
+  "compatibility_date": "2026-05-22",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS"
+  },
+  "ai": {
+    "binding": "AI"
+  },
+  "vars": {
+    "INTENT_MODE": "workers-ai",
+    "ROUTE_PROVIDER": "transitous",
+    "TRANSITOUS_CONTACT": "https://github.com/zfaye-b101/melbourne-tripagent-v3/issues"
+  }
+}

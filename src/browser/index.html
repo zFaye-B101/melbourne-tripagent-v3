@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Melbourne TripAgent V3</title>
+    <style>
+      body { font: 1rem/1.5 system-ui, sans-serif; max-width: 55rem; margin: 1.5rem auto; padding: 0 1rem; }
+      section, form { border-top: 1px solid #bbb; padding-block: 0.75rem; }
+      input, button, select { font: inherit; margin: 0.3rem 0; }
+      input { width: min(100%, 40rem); box-sizing: border-box; }
+      .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+      pre { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+      h1, h2 { margin: 0.3rem 0; }
+    </style>
+  </head>
+  <body>
+    <h1>Melbourne TripAgent V3</h1>
+    <p>试用范围：墨尔本市区与 Frankston。默认示例使用 2026 年 12 月 19–20 日；活动、餐厅和部分步行路线为演示样本。</p>
+    <p id="routing-status">正在读取路线来源…</p>
+    <p id="intent-status"></p>
+    <p><a id="route-attribution" href="https://transitous.org/sources/" hidden>Transitous 路线数据来源与署名</a></p>
+    <p>步行与地图数据：<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://routing.openstreetmap.de/about.html">FOSSGIS / OSRM</a> · <a href="https://www.openstreetmap.org/fixthemap">反馈地图问题</a></p>
+    <p id="storage-status">行程与经确认的偏好保存在当前浏览器。</p>
+    <p><a id="guest-link" href="/?guest=1">打开临时访客体验</a></p>
+    <section aria-labelledby="trips-title">
+      <h2 id="trips-title">旅行</h2>
+      <div class="actions">
+        <label for="saved-trips">已保存行程</label><select id="saved-trips" disabled></select>
+        <button id="plan-from-request" disabled>从需求新建行程</button>
+        <label for="trip-context">新行程情境</label>
+        <select id="trip-context">
+          <option value="solo-weekend">独自周末出游</option>
+          <option value="guest-weekend">带朋友周末出游</option>
+          <option value="solo-visit">独自短住旅行</option>
+        </select>
+        <button id="new-trip" disabled>新建演示行程</button>
+      </div>
+      <p id="itinerary"></p>
+      <p id="saved-departure"></p>
+    </section>
+    <section aria-labelledby="chat-title">
+      <h2 id="chat-title">对话</h2>
+      <div class="actions">
+        <button data-message="查别的出发时段" disabled>比较去程时间</button>
+        <button id="model-example" data-message="先查一下去程提前90分钟行不行，别改行程" disabled hidden>试试云模型读需求</button>
+        <button data-message="以后独自周末出游，每份主菜最多 30 澳元" disabled>试试记住预算</button>
+        <button data-message="只换第二天的午餐，ACMI 展览不动" disabled>查午餐替换</button>
+        <button data-message="查看记忆" disabled>查看记忆</button>
+        <button id="memory-toggle" disabled>关闭长期记忆</button>
+      </div>
+      <form id="message-form">
+        <label for="message">输入需求</label><br>
+        <input id="message" required autocomplete="off" disabled>
+        <button id="send" type="submit" disabled>发送</button>
+      </form>
+      <pre id="answer" aria-live="polite">正在加载演示行程…</pre>
+      <div id="review-actions" class="actions"></div>
+    </section>
+    <script type="module" src="/modules/browser/main.ts"></script>
+  </body>
+</html>

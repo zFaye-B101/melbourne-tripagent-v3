@@ -1,0 +1,21 @@
+{
+  "name": "melbourne-tripagent-v3",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Melbourne trip planning, route revisions and browser-local preferences.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "test": "node --test --test-isolation=none src/*.test.ts",
+    "build": "node src/cloud/build.mjs",
+    "preview": "node src/cloud/preview.mjs",
+    "cf:dry-run": "wrangler deploy --dry-run --config src/cloud/wrangler.public.jsonc"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.3",
+    "wrangler": "4.92.0"
+  }
+}
