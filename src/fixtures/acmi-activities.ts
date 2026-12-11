@@ -35,6 +35,12 @@ export function crossVenueWalkingReplay(): RouteProvider {
   return createWalkingSnapshotProvider(capture);
 }
 
+/** A mapped footpath estimate between two public entrances can be planned on a future date. */
+export function acmiEntranceWalk(): RouteProvider {
+  const legs = capture.legs.filter(({ originId, destinationId }) => originId === fedSquareId && destinationId === acmiVenueId);
+  return { lookup: (query) => createWalkingSnapshotProvider({ ...capture, legs, serviceDate: query.serviceDate }).lookup(query) };
+}
+
 export function crossVenueWeekendSample(): TripPlan {
   const original = weekendSample();
   return { ...original, id: 'cross-venue-weekend-sample', itinerary: original.itinerary?.map((day) => day.date !== capture.serviceDate
