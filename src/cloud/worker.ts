@@ -4,10 +4,12 @@ import { createOtpScheduleProvider } from '../otp-schedule.ts';
 import { hintSchema, modelInstructions, readModelInput, readOutboundHint } from '../outbound-model.ts';
 import { readRouteQuery, readScheduleCoverage, transitModes } from '../route-request.ts';
 import { createTransitousProvider, transitousAttribution } from '../transitous-route.ts';
+export { AcmiCatalogue } from './acmi-catalogue.ts';
 
 type AiBinding = { run(model: string, payload: Record<string, unknown>): Promise<unknown> };
 type Env = {
   AI?: AiBinding; ASSETS?: { fetch(request: Request): Promise<Response> };
+  ACTIVITY_CATALOGUE?: { getByName(name: string): { fetch(request: Request): Promise<Response> } };
   INTENT_MODE?: 'rules' | 'workers-ai';
   ROUTE_PROVIDER?: 'replay' | 'transitous' | 'otp';
   TRANSITOUS_CONTACT?: string;
@@ -77,9 +79,25 @@ function decodeModelOutput(raw: unknown) {
 }
 
 export function createTripWorker(fetcher: typeof fetch = fetch) {
-  return { async fetch(request: Request, env: Env): Promise<Response> {
+  return { async scheduled(_controller: unknown, env: Env) {
+    const catalogue = env.ACTIVITY_CATALOGUE?.getByName('acmi');
+    const response = await catalogue?.fetch(new Request('https://activity-catalogue.internal/refresh', { method: 'POST' }));
+    if (!response?.ok) throw new Error('The ACMI catalogue refresh failed');
+  }, async fetch(request: Request, env: Env): Promise<Response> {
     const path = new URL(request.url).pathname;
     const ai = env.INTENT_MODE === 'workers-ai' ? env.AI : undefined;
+
+    if (path === '/api/activity-discovery') {
+      if (request.method !== 'GET') return method('GET');
+      const date = new URL(request.url).searchParams.get('date') ?? '';
+      const query = new URL('https://activity-catalogue.internal/query');
+      query.searchParams.set('date', date);
+      try {
+        const catalogue = env.ACTIVITY_CATALOGUE?.getByName('acmi');
+        if (catalogue) return await catalogue.fetch(new Request(query));
+      } catch { /* The catalogue may be unavailable while storage is recovering. */ }
+      return json({ status: 'unavailable' }, 503);
+    }
 
     if (path === '/api/intent/outbound') {
       if (request.method !== 'POST') return method('POST');

@@ -11,6 +11,11 @@
   "ai": {
     "binding": "AI"
   },
+  "durable_objects": {
+    "bindings": [{ "name": "ACTIVITY_CATALOGUE", "class_name": "AcmiCatalogue" }]
+  },
+  "migrations": [{ "tag": "activity-catalogue-v1", "new_sqlite_classes": ["AcmiCatalogue"] }],
+  "triggers": { "crons": ["0 16 * * *"] },
   "vars": {
     "INTENT_MODE": "workers-ai",
     "ROUTE_PROVIDER": "transitous",

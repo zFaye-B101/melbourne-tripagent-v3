@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { Readable } from 'node:stream';
-import worker from './worker.ts';
+import worker, { AcmiCatalogue } from './worker.ts';
 
 const port = Number(process.env.TRIPAGENT_PREVIEW_PORT ?? '47863');
 if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Invalid preview port');
@@ -9,10 +9,16 @@ const endpoint = `http://127.0.0.1:${port}`;
 const index = await readFile(new URL('dist/index.html', import.meta.url));
 const app = await readFile(new URL('dist/app.js', import.meta.url));
 const contact = process.env.TRIPAGENT_PREVIEW_TRANSITOUS_CONTACT;
+const snapshots = new Map();
+const catalogue = new AcmiCatalogue({ storage: {
+  async get(key) { return snapshots.get(key); },
+  async put(key, value) { snapshots.set(key, value); },
+} }, {});
 const environment = {
   ROUTE_PROVIDER: contact ? 'transitous' : 'replay',
   TRANSITOUS_CONTACT: contact,
   INTENT_MODE: 'rules',
+  ACTIVITY_CATALOGUE: { getByName: () => catalogue },
   ASSETS: { async fetch(request) {
     if (request.method !== 'GET') return new Response(null, { status: 405 });
     const path = new URL(request.url).pathname;
